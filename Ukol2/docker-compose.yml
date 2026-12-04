@@ -1,0 +1,68 @@
+services:
+  sqlite-init:
+    image: alpine:3.20
+    container_name: sqlite-init
+    volumes:
+      - sqlite_data:/data
+      - ./db:/init:ro
+      # ./db will be mounted as /init within the container's filesystem (read-only = ro)
+    # Creates/updates the schema, then gives ownership to the n8n user (uid 1000)
+    command: >
+      sh -c "apk add --no-cache sqlite >/dev/null &&
+             sqlite3 /data/app.db < /init/schema.sql &&
+             chown -R 1000:1000 /data"
+    restart: "no"
+
+  n8n:
+    build: .
+    image: n8n-custom
+    container_name: n8n-custom
+    ports:
+      - "5678:5678"
+    environment:
+      # Allow these external npm packages inside Code nodes (installed in Dockerfile)
+      - NODE_FUNCTION_ALLOW_EXTERNAL=better-sqlite3
+      - SQLITE_DB_PATH=/data/app.db
+    volumes:
+      # /home/node is a path within the container's own file system
+      - n8n_custom_data:/home/node/.n8n
+      - sqlite_data:/data
+    depends_on:
+      sqlite-init:
+        condition: service_completed_successfully
+    # Credentials reach databases on the host as host.docker.internal:<host port>.
+    # Docker Desktop and Podman define this name already; Linux Docker Engine needs this line.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    # n8n's built-in MCP server is exposed by this same instance at
+    # http://localhost:5678/mcp-server/http (Bearer token from n8n Settings -> MCP;
+    # see .mcp.json at the repo root).
+
+  # At this point, I don't think I need n8n-mcp server. The agent will exist withing n8n without the need to
+  # interfere with it in any non-standard way. No need for deeper understanding, no changes of existing schema.
+  # 
+  # # Community n8n-MCP server (czlonkowski/n8n-mcp): node docs, validation,
+  # # and workflow management via the n8n API. MCP endpoint: http://localhost:3100/mcp
+  # # (host port 3100 because 3000 is taken by gvproxy on this machine)
+  # n8n-mcp:
+  #   image: ghcr.io/czlonkowski/n8n-mcp:latest
+  #   container_name: n8n-mcp
+  #   ports:
+  #     - "3100:3000"
+  #   environment:
+  #     - MCP_MODE=http
+  #     - AUTH_TOKEN=${N8N_MCP_AUTH_TOKEN:?define N8N_MCP_AUTH_TOKEN in .env}
+  #     - N8N_API_URL=http://n8n:5678
+  #     - N8N_API_KEY=${N8N_API_KEY:?define N8N_API_KEY in .env}
+  #     - LOG_LEVEL=error
+  #   depends_on:
+  #     - n8n
+  #   restart: unless-stopped
+
+volumes:
+  n8n_custom_data:
+    # Reuse the pre-existing named volume (workflows, credentials, MCP token).
+    # On a fresh machine run: docker volume create n8n_custom_data
+    external: true
+  sqlite_data:          # new, created automatically by compose

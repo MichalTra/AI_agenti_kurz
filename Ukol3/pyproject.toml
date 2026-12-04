@@ -1,0 +1,13 @@
+[project]
+name = "ukol3"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "claude-agent-sdk>=0.2.189",
+    "langchain>=1.5.2",
+    "langgraph>=1.2.24",
+    "pydantic>=2.14.4",
+    "visualizer>=0.0.10",
+]
