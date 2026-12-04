@@ -1,0 +1,28 @@
+#======== build using Dockerfile (default) ======== Not needed due to "docker compose build"
+# docker build .
+
+#======== create disk volume for n8n (will not be created automatically) ========
+docker volume create n8n_custom_data
+
+#======== build the image ========
+docker compose build --no-cache
+
+#======== start the containers ========
+docker compose up -d
+
+# check the containers
+docker compose ps -a
+
+# verify SQLite database
+docker exec -it n8n-custom ls -lah /data
+
+# verify n8n storage
+docker exec -it n8n-custom ls -lah /home/node/.n8n
+
+# docker build creates an image, docker run creates an instance = container
+# docker info provide info including Docker Root Dir = where are images and instances saved
+docker info
+# restarting PC will stop running services, but both images and containers survive the restart
+
+# ======== FOLLOWING ========
+# Open browser localhost:5678 (the N8N port set in docker-compose.yml) to setup N8N

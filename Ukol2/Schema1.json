@@ -1,0 +1,231 @@
+{
+  "name": "Schema1",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Event calendar",
+        "formDescription": "Write down the event to be noted or a search request. Include details as a description and/or date.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Event description",
+              "fieldName": "Prompt"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        -1520,
+        -64
+      ],
+      "id": "f91e02bd-f331-486d-992e-775a9b27da93",
+      "name": "On form submission",
+      "webhookId": "433a5dc0-4d9c-46e8-8c56-31db695737f5"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Prompt }}",
+        "options": {
+          "systemMessage": "Identify the user's intention - to insert, lookup or delete an event. Produce an SQL query for SQLite database (columns of the database are \"title\", \"content\" and \"due_date\"). Table name is \"tasks\".  Exexute the query and tell the user about the outcome. Check for existing event before INSERT. "
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1296,
+        -64
+      ],
+      "id": "8b064fe9-e266-4923-a363-1c6e444eb927",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openrouter/free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1296,
+        128
+      ],
+      "id": "41201bd0-4f9c-4527-b7dc-db372b63289a",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "vcUAaBBpBK20sjlT",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to get current time",
+        "jsCode": "var now     = new Date(); \n\nvar hour    = now.getHours();\nvar minute  = now.getMinutes();\nvar second  = now.getSeconds();\n\nif(hour.toString().length == 1) {\n             hour = '0'+hour;\n        }\nif(minute.toString().length == 1) {\n             minute = '0'+minute;\n        }\nif(second.toString().length == 1) {\n             second = '0'+second;\n        }   \n\nvar time = hour+':'+minute+':'+second;\nreturn time",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\n   \"description\": \"get current time\",\n   \"type\": \"object\",\n   \"properties\": {\n    }\n }"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        -960,
+        144
+      ],
+      "id": "aca09ef0-bcb2-4294-8f65-6cee51df54d2",
+      "name": "Tool Get Time"
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to get date in the YYYY-MM-DD format",
+        "jsCode": "var now     = new Date(); \n\nvar year    = now.getFullYear();\nvar month   = now.getMonth()+1; \nvar day     = now.getDate();\n\nif(month.toString().length == 1) {\n             month = '0'+month;\n        }\nif(day.toString().length == 1) {\n             day = '0'+day;\n        }  \n\nvar date = year+'-'+month+'-'+day;   \nreturn date;",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\n   \"description\": \"get current date\",\n   \"type\": \"object\",\n   \"properties\": {\n    }\n }"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        -848,
+        144
+      ],
+      "id": "479a4be8-d915-4639-8479-b3e7f2c5e970",
+      "name": "Tool Get Date"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "allowExpressions": true,
+        "queryExpression": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "CUSTOM.sqliteNodeTool",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        144
+      ],
+      "id": "56e5b4fc-e9d8-4d74-99fe-2f543d97a104",
+      "name": "Execute a SQL query in SQLite",
+      "credentials": {
+        "sqliteCredentialsApi": {
+          "id": "MljczCiTOzcZXVLH",
+          "name": "SQLite Database account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Possible improvements:\n- human in the loop to confirm SQL commands\n- agent or code to check for injection attacks on the database\n- handle errors\n- avoid unintentional database deletion",
+        "height": 240
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -624,
+        16
+      ],
+      "typeVersion": 1,
+      "id": "4df63cfc-aa16-4360-92d4-14d999c085a9",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "jsCode": "console.log($input.all())\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -928,
+        -64
+      ],
+      "id": "4700418a-4605-477e-b169-151a42227aff",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool Get Time": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tool Get Date": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query in SQLite": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "281515e8-6d66-4964-b5e2-da57aa375ca6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "311dff778647bf9c81ef53f38870eae5a39e8d5f2754f68718682c81ecd9640e"
+  },
+  "nodeGroups": [],
+  "id": "g7T8COQTM3Kt4ikP",
+  "tags": []
+}

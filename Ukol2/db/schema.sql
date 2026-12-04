@@ -8,4 +8,4 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at  TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
-CREATE INDEX IF NOT EXISTS idx_articles_created ON articles(created_at);
+CREATE INDEX IF NOT EXISTS idx ON tasks(id);

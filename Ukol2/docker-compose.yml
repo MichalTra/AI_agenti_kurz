@@ -8,7 +8,8 @@ services:
       # ./db will be mounted as /init within the container's filesystem (read-only = ro)
     # Creates/updates the schema, then gives ownership to the n8n user (uid 1000)
     command: >
-      sh -c "apk add --no-cache sqlite >/dev/null &&
+      sh -c "apk add --no-cache sqlite &&
+             test -f /init/schema.sql &&
              sqlite3 /data/app.db < /init/schema.sql &&
              chown -R 1000:1000 /data"
     restart: "no"
@@ -21,6 +22,8 @@ services:
       - "5678:5678"
     environment:
       # Allow these external npm packages inside Code nodes (installed in Dockerfile)
+      - N8N_CUSTOM_EXTENSIONS=/opt/n8n-custom/node_modules
+      - NODE_PATH=/opt/n8n-custom/node_modules
       - NODE_FUNCTION_ALLOW_EXTERNAL=better-sqlite3
       - SQLITE_DB_PATH=/data/app.db
     volumes:
